@@ -1,22 +1,57 @@
 # KH Control
 
-A Windows app for Neumann KH 80 DSP speakers: volume, EQ, room layout and measuring in one window.
+**Control, measure and tune your Neumann KH 80 DSP speakers from your PC.**
 
-Unofficial. Not made or supported by Neumann. Use at your own risk.
+![The Volume page: both speakers, the volume, and how they sound at your chair](docs/volume.jpg)
 
-![The Volume page](docs/volume.jpg)
+## What it's for
 
-## What it does
+The KH 80 has a full EQ inside, but no knobs to reach it. And every room changes the sound: some bass notes boom, others vanish.
 
-- **Volume:** volume, mute and dim for both speakers, with input levels.
-- **DSP studio:** a 10-band EQ you drag on the graph, for the left or right speaker. A/B profiles, undo, house curves, and AutoEq from a measurement (45 to 250 Hz, or any range you choose), with the algorithm from [Tryptify](https://github.com/tryptz/Tryptify).
-- **Measure:** sweeps with a measurement mic, including ASIO interfaces. Frequency, phase, group delay, impulse, reflections, decay, waterfall and distortion. Measurements from REW show up too.
-- **Room:** a 3D room to scale. Type or drag your sizes to see first reflections, room modes, predicted bass and the delay each speaker needs.
-- **Presets and settings:** save sounds, store them in the speaker, logo brightness, standby, and a calibration lock.
+KH Control lets you see what your room does and correct it inside the speakers, so the fix applies to everything you play.
 
-| DSP studio | Room |
-| --- | --- |
-| ![DSP studio](docs/dsp-studio.jpg) | ![Room](docs/room.jpg) |
+1. **Measure** what you really hear, with a measurement mic at your chair.
+2. **Press AutoEq** to get an EQ that evens it out.
+3. **Measure again** to check that it worked.
+
+It's also handy every day: volume, mute and dim for both speakers in one place.
+
+You need two KH 80 DSP speakers on a wired network. Measuring also needs a measurement mic and an audio interface.
+
+> Unofficial. Not made or supported by Neumann. Use at your own risk.
+
+## What's inside
+
+### DSP studio: shape the sound
+
+![DSP studio: AutoEq has just evened out the bass of the left speaker](docs/dsp-studio.jpg)
+
+- 10 EQ bands per speaker. Drag the dots or the faders.
+- **AutoEq** lowers peaks and fills dips. It works from 45 to 250 Hz, or any range you choose.
+- Before and after on the same graph: the thin line is your room, the bold line is your room with EQ.
+- Two profiles (A and B) to compare by ear, undo, and house curves for the sound you like.
+
+### Measure: see what you hear
+
+![Measure: left and right speaker compared](docs/measure.jpg)
+
+- One button measures both speakers.
+- Frequency, phase, reflections, decay, distortion and more, plus a before/after view.
+- Loads your mic's calibration file, works with ASIO interfaces, and shows REW measurements too.
+
+### Room: find the best spot
+
+![Room: a 3D room to scale, with speakers, desk, panels and sofa](docs/room.jpg)
+
+- A 3D model of your room. Type the sizes or drag things around.
+- See where sound bounces, and try panels and bass traps before you buy them.
+- Predicts the bass at your chair, and works out the delay each speaker needs.
+
+### Presets and settings
+
+Save sounds and switch between them, store them in the speaker, set the logo brightness and standby, and lock your calibration.
+
+*All pictures show practice mode, with pretend speakers and a pretend room.*
 
 ## Getting started
 
@@ -62,4 +97,4 @@ The tests only use pretend speakers.
 
 ## Credits
 
-Typeface: [Inter](https://rsms.me/inter/), © The Inter Project Authors, SIL Open Font License 1.1. Neumann and KH 80 are trademarks of their owner.
+AutoEq uses the algorithm from [Tryptify](https://github.com/tryptz/Tryptify). Typeface: [Inter](https://rsms.me/inter/), © The Inter Project Authors, SIL Open Font License 1.1. Neumann and KH 80 are trademarks of their owner.
