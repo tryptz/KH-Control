@@ -9,7 +9,7 @@ Unofficial. Not made or supported by Neumann. Use at your own risk.
 ## What it does
 
 - **Volume:** volume, mute and dim for both speakers, with input levels.
-- **DSP studio:** a 10-band EQ you drag on the graph, for the left or right speaker. A/B profiles, undo, house curves, and suggested cuts from a measurement.
+- **DSP studio:** a 10-band EQ you drag on the graph, for the left or right speaker. A/B profiles, undo, house curves, and AutoEq, which cuts peaks found in a measurement (45 to 250 Hz, or any range you choose).
 - **Measure:** sweeps with a measurement mic, including ASIO interfaces. Frequency, phase, group delay, impulse, reflections, decay, waterfall and distortion. Measurements from REW show up too.
 - **Room:** a 3D room to scale. Type or drag your sizes to see first reflections, room modes, predicted bass and the delay each speaker needs.
 - **Presets and settings:** save sounds, store them in the speaker, logo brightness, standby, and a calibration lock.

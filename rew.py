@@ -37,18 +37,15 @@ def response(kind, f0, q, db, f=GRID):
     z = np.exp(-2j * np.pi * f / FS)
     return 20 * np.log10(np.abs((b[0] + b[1] * z + b[2] * z * z) / (a[0] + a[1] * z + a[2] * z * z)))
 
-def suggest(db, bands=6, lo=80, hi=500, max_cut=9):
-    """Cuts only, 80-500 Hz: above that one mic position isn't trustworthy, below it the KH 80 has nothing to spare."""
-    y = np.array(db); k = (GRID >= lo * .8) & (GRID <= hi * 1.25); g, y = GRID[k], y[k]
-    def cost(total): e = y + total; return np.sum(np.where(e > 0, e ** 2, 0) + .8 * np.where(total < 0, np.minimum(e, 0) ** 2 - np.minimum(y, 0) ** 2, 0))
-    out, total = [], np.zeros_like(g)
+def suggest(db, lo=45, hi=250, bands=6, max_cut=9):
+    """Cuts only, and only for peaks between lo and hi Hz. Counts an octave either side, so a cut near the edge can't dig a hole next door."""
+    y = np.array(db); k = (GRID >= lo / 2) & (GRID <= hi * 2); g, y = GRID[k], y[k]; inside = (g >= lo) & (g <= hi)
+    def cost(total): e = y + total; return np.sum(np.where((e > 0) & inside, e ** 2, 0) + .8 * np.where(total < 0, np.minimum(e, 0) ** 2 - np.minimum(y, 0) ** 2, 0), axis=-1)
+    tries = [(f0, q, -cut) for f0 in np.geomspace(lo, hi, max(12, round(19 * np.log2(hi / lo)))) for q in (1, 1.5, 2.5, 4, 6, 9) for cut in np.arange(1.5, max_cut + .1, 1.5)]
+    f0, q, cut = np.array(tries).T[:, :, None]; r = response("PARAMETRIC", f0, q, cut, g)      # every possible cut, worked out once
+    out, total, start = [], np.zeros_like(g), cost(np.zeros_like(g))
     for _ in range(bands):
-        base, best = cost(total), None
-        for f0 in np.geomspace(lo, hi, 50):
-            for q in (1, 1.5, 2.5, 4, 6, 9):
-                for cut in np.arange(1.5, max_cut + .1, 1.5):
-                    r = response("PARAMETRIC", f0, q, -cut, g); c = cost(total + r)
-                    if best is None or c < best[0]: best = (c, f0, q, -cut, r)
-        if base - best[0] < .03 * max(cost(np.zeros_like(g)), 1): break
-        out.append(best[1:4]); total = total + best[4]
+        c = cost(total + r); i = int(np.argmin(c))
+        if cost(total) - c[i] < .03 * max(start, 1): break
+        out.append(tries[i]); total = total + r[i]
     return [{"frequency": round(float(f), 1), "q": q, "boost": float(c)} for f, q, c in sorted(out)]

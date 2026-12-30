@@ -24,7 +24,7 @@ class App:
         self.data, self.sim, self.speakers, self.lock = data, list(sim), {}, threading.RLock()
         self.pool, self.waking = ThreadPoolExecutor(16), set()      # speakers are slow to answer, so they are always asked at the same time
         data.mkdir(parents=True, exist_ok=True)
-        self.store = {"names": {}, "presets": {}, "originals": {}, "bypass": {}, "maxLevel": 100, "unsaved": [], "locked": False, "ab": {"slot": "a", "a": {}, "b": {}}, "target": "flat", "custom": TARGETS["tilt"], "room": None, "sides": {}, "theme": "dusk", "hosts": [], "hide": [], "guessedEq": {}}
+        self.store = {"names": {}, "presets": {}, "originals": {}, "bypass": {}, "maxLevel": 100, "unsaved": [], "locked": False, "ab": {"slot": "a", "a": {}, "b": {}}, "target": "flat", "custom": TARGETS["tilt"], "room": None, "sides": {}, "theme": "dusk", "hosts": [], "hide": [], "guessedEq": {}, "autoEq": [45, 250]}
         self.on_theme = lambda name: None
         f = data / "settings.json"
         if f.exists(): self.store.update(json.loads(f.read_text("utf-8")))
@@ -69,7 +69,7 @@ class App:
             except SSCError as e: return {**base, "online": False, "error": str(e)}
         return {"speakers": self.each(sorted(self.speakers.values(), key=lambda s: (self.store["names"].get(s.serial, "").lower(), s.serial)), one), "presets": sorted(self.store["presets"]),
                 "maxLevel": self.store["maxLevel"], "maxBoost": MAX_BOOST, "locked": self.store["locked"], "target": {"name": self.store["target"], "points": self.target()},
-                "ab": {"slot": self.store["ab"]["slot"], "other": self.store["ab"]["b" if self.store["ab"]["slot"] == "a" else "a"]}, "room": self.store["room"], "sides": self.store["sides"], "hide": self.store["hide"], "sim": bool(self.sim)}
+                "ab": {"slot": self.store["ab"]["slot"], "other": self.store["ab"]["b" if self.store["ab"]["slot"] == "a" else "a"]}, "room": self.store["room"], "sides": self.store["sides"], "hide": self.store["hide"], "autoEq": self.store["autoEq"], "sim": bool(self.sim)}
     def meter(self):
         def one(s):
             try: return s.serial, s.meter()
@@ -108,6 +108,11 @@ class App:
         k = b.get("keys")
         if not isinstance(k, list) or len(k) > 20 or any(not isinstance(x, str) or len(x) > 8 for x in k): raise ValueError("Bad request")
         self.store["hide"] = k; self.persist(); return {}
+    def auto_range(self, b):
+        """The part of the sound AutoEq may work on."""
+        lo, hi = (float(number(b.get(k), 20, 20000, "AutoEq range in Hz")) for k in ("lo", "hi"))
+        if hi < lo * 1.25: raise ValueError("The AutoEq range is too narrow. Make the second number at least a quarter higher than the first.")
+        self.store["autoEq"] = [lo, hi]; self.persist(); return {}
     def side(self, name):
         i = self.store["sides"].get(name) or next((i for i, n in self.store["names"].items() if name in n.lower()), None); return self.speakers.get(i)
     def sweep(self, id):
@@ -125,7 +130,7 @@ class App:
     def suggest(self, id):
         m = self.sweep(id)
         p = np.array(self.target(), float); t = np.interp(np.log(rew.GRID), np.log(p[:, 0]), p[:, 1]); mid = np.interp(np.log(np.geomspace(300, 3000, 60)), np.log(p[:, 0]), p[:, 1]).mean()
-        return rew.suggest(np.array(m["db"]) - np.array(m["then"] or 0) - (t - mid))
+        return rew.suggest(np.array(m["db"]) - np.array(m["then"] or 0) - (t - mid), *self.store["autoEq"])
     def layout(self, b):
         if "room" in b:
             r = b["room"]; keys = {"w", "d", "h", "rt", "sym", *(a + c for a in "lrs" for c in "xyz")}
@@ -228,7 +233,7 @@ class App:
 
 class Handler(BaseHTTPRequestHandler):
     app = None
-    POST = {k: k.replace("-", "_") for k in ("set", "eq", "bypass", "find", "label", "preset-save", "preset-load", "preset-delete", "restore", "commit", "scan", "ab", "layout", "hide")} | {"lock": "lock_", "target": "set_target", "theme": "set_theme"}
+    POST = {k: k.replace("-", "_") for k in ("set", "eq", "bypass", "find", "label", "preset-save", "preset-load", "preset-delete", "restore", "commit", "scan", "ab", "layout", "hide", "auto-range")} | {"lock": "lock_", "target": "set_target", "theme": "set_theme"}
     MPOST = {"config": "configure", "cal": "set_cal", "live": "live", "spl": "spl", "start": "start", "stop": "cancel", "average": "average", "rename": "rename", "delete": "delete", "match": "match_apply"}
     wbufsize = 1 << 16          # headers and body leave together
     def log_message(self, *a): pass

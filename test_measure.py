@@ -65,4 +65,11 @@ class T(unittest.TestCase):
             avg = self.app.sweep(self.m.average({"ids": [i, self.ids[0]]})["id"]); self.assertTrue(avg["eqOn"]); self.assertIsNone(avg["then"])
             json.dumps(self.app.suggest(i), allow_nan=False)
         finally: s.set_eq(old)
+    def test_auto_eq_range(self):
+        peaks = {60: 6, 150: 6, 1000: 6, 8000: 6}; db = sum(server.rew.response("PARAMETRIC", f, 4, g) for f, g in peaks.items())
+        for lo, hi, found in ((45, 250, [60, 150]), (100, 250, [150]), (500, 2000, [1000]), (20, 20000, list(peaks))):
+            r = server.rew.suggest(db, lo, hi); self.assertTrue(all(lo <= b["frequency"] <= hi and b["boost"] < 0 for b in r), r)
+            left = db + sum(server.rew.response("PARAMETRIC", b["frequency"], b["q"], b["boost"]) for b in r); self.assertGreater(left.min(), -2.5)
+            for f in found: self.assertLess(np.interp(f, server.rew.GRID, left), 2, (lo, hi, f))
+        self.assertEqual(server.rew.suggest(db * 0), [])
 if __name__ == "__main__": unittest.main()

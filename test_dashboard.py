@@ -81,6 +81,11 @@ class T(unittest.TestCase):
     def test_hidden_lines_are_remembered(self):
         self.assertEqual(self.req("/api/hide", {"keys": ["L", "RE"]})[0], 200); self.assertEqual(self.req("/api/state")[1]["hide"], ["L", "RE"])
         self.assertEqual(server.App(pathlib.Path(self.tmp.name)).store["hide"], ["L", "RE"]); self.assertEqual(self.req("/api/hide", {"keys": "L"})[0], 400)
+    def test_auto_range(self):
+        self.assertEqual(self.req("/api/state")[1]["autoEq"], [45, 250])
+        for lo, hi in ((19, 250), (45, 20001), (250, 45), (100, 110), (None, 250), ("45", 250)): self.assertEqual(self.req("/api/auto-range", {"lo": lo, "hi": hi})[0], 400)
+        self.assertEqual(self.req("/api/auto-range", {"lo": 20, "hi": 20000})[0], 200); self.assertEqual(self.req("/api/state")[1]["autoEq"], [20, 20000])
+        self.assertEqual(server.App(pathlib.Path(self.tmp.name)).store["autoEq"], [20, 20000]); self.req("/api/auto-range", {"lo": 45, "hi": 250})
     def test_few_messages(self):
         for s in self.sims: s[0].asked.count = 0
         self.req("/api/state"); self.assertEqual([s[0].asked.count for s in self.sims], [3, 3])      # each message costs a real speaker about 60 ms
