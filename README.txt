@@ -52,6 +52,13 @@ Volume, mute and dim change both.
 REW measurements in your user folder\REW\temp appear in the list too
 (tested with REW 5.31.3).
 
+ANDROID PHONE
+The speakers can stay wired to this PC. Open Settings, Phone, switch it on and
+press "Add a phone". On the phone, tap "Connect through PC" and type the code.
+Keep KH Control open here. Both must be on the same network; if there is no
+Wi-Fi, turn on Mobile hotspot in Windows and join it with the phone.
+If Windows asks, allow KH Control on private networks.
+
 GOOD TO KNOW
 - Changes are lost at power-off until you press "Store in speaker".
 - "Undo everything" returns to how the speaker was when the app first saw it.

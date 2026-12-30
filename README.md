@@ -64,11 +64,21 @@ No speakers nearby? `Practice Mode.bat` opens the app with two pretend ones. [RE
 
 ## On Android
 
-The phone app is the same app with a simpler layout, and works without the PC (Android 8 or newer).
+The phone app is the same app with a simpler layout (Android 8 or newer).
 
-- **Network:** put the phone on Wi-Fi that belongs to the same network as the speakers, for example a Wi-Fi access point plugged into the same switch. A guest network won't work.
-- **One at a time:** a speaker talks to one app at a time, so close KH Control on the PC first. The phone lets go of the speakers when you leave the app.
-- **Measuring:** plug the audio interface that feeds the speakers into the phone by USB. A measurement mic on that interface is best. The phone's own mic only gives a rough idea.
+There are two ways to connect:
+
+**Through your PC (easiest).** The speakers stay wired to the PC, and the phone uses your Wi-Fi.
+
+1. On the PC, open KH Control, go to **Settings > Phone** and switch it on. If Windows asks, allow it on private networks.
+2. Press **Add a phone**. A 6-digit code appears.
+3. On the phone, tap **Connect through PC** and type the code. You only do this once.
+
+Keep KH Control open on the PC. Phone and PC then show the same measurements, EQ and presets, and **Measure** uses the PC's mic. No Wi-Fi at your desk? Turn on **Mobile hotspot** in Windows and join it with the phone.
+
+**Without a PC.** Put the phone on Wi-Fi that belongs to the same network as the speakers, for example an access point plugged into the same switch. A speaker talks to one app at a time, so close KH Control on the PC first.
+
+- **Measuring without a PC:** plug the audio interface that feeds the speakers into the phone by USB. A measurement mic on that interface is best. The phone's own mic only gives a rough idea.
 - **No speakers nearby?** Tap **Try practice mode**.
 
 The Android version is new, and hasn't been tested with real speakers yet.
@@ -78,7 +88,7 @@ The Android version is new, and hasn't been tested with real speakers yet.
 - Each EQ band stops at ±15 dB and output level at 100 dB SPL.
 - The limiter and firmware updates are never touched.
 - The original settings are saved the first time a speaker is seen, so you can always go back.
-- The app only listens on your own PC, and sends nothing to the internet.
+- The app sends nothing to the internet. It only listens on your own PC, unless you switch on the phone link. Then only phones you added with a code can control anything, and only from your home network.
 
 ## Run from source
 
@@ -92,7 +102,7 @@ python app.py --practice
 Leave out `--practice` to use real speakers. `build.bat` makes the `.exe` (also needs `pip install pyinstaller`).
 
 ```
-python -m unittest test_dashboard test_measure
+python -m unittest test_dashboard test_measure test_link
 ```
 
 For Android (needs the Android SDK, JDK 17 or newer and Python 3.13), run `gradlew assembleDebug` in the `android` folder. It copies the shared files from this folder by itself.
@@ -105,6 +115,7 @@ The tests only use pretend speakers.
 | `server.py` | Everything the page can ask for, on 127.0.0.1 only |
 | `ssc.py` | Talks to the speakers (Sennheiser Sound Control, TCP port 45) |
 | `measure.py`, `rew.py`, `rewparse.py` | Sweeps, analysis and reading REW files |
+| `link.py` | Lets the Android app connect through the PC |
 | `simulator.py` | The pretend speakers |
 | `android/` | The Android app: a window, Wi-Fi and audio around the same Python and page |
 | `ui/` | The page: edit here, then run `python ui/build.py` to update `index.html` |

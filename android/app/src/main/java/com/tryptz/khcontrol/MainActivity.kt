@@ -138,6 +138,7 @@ class MainActivity : Activity() {
 
     /** What the page can ask of the app, as window.KHApp. */
     inner class Bridge {
+        @JavascriptInterface fun name(): String = Build.MODEL
         @JavascriptInterface fun practice(on: Boolean) { prefs.edit().putBoolean("practice", on).apply(); launch(on) }
         @JavascriptInterface fun save(name: String, text: String) = runOnUiThread {
             saving = text

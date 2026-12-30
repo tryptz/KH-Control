@@ -1,7 +1,7 @@
 """KH 80 Control on Android: the same server as on Windows, with the phone's own network and audio."""
 import json, pathlib, threading, time
 import numpy as np
-import server, ssc
+import link, server, ssc
 from measure import Audio
 
 class PhoneAudio(Audio):
@@ -52,7 +52,9 @@ def start(data, web, practice, phone):
         if ids: app.store["hosts"] = [f"{h.split('%')[0]}%{ids[0]}" for h in app.store["hosts"]]      # the network's number can change between visits
     def theme(name): phone.theme("#DFE3EA" if name == "white" else server.THEMES[name][1], name == "white")
     app.on_theme = theme; theme(app.store["theme"])
-    srv = server.serve(app, 0); threading.Thread(target=srv.serve_forever, daemon=True).start(); now.update(app=app, srv=srv)
+    remote = None if practice else link.Remote(app)
+    if remote: remote.reach()       # a PC that was added before comes first: it holds the speakers' only connection while its app is open
+    server.Handler.remote = remote; srv = server.serve(app, 0); threading.Thread(target=srv.serve_forever, daemon=True).start(); now.update(app=app, srv=srv)
     return srv.server_port
 
 def rest():

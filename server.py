@@ -5,6 +5,7 @@ from urllib.parse import parse_qsl, unquote
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import numpy as np
 import rew
+from link import Link
 from measure import FakeAudio, Measurer
 from themes import THEMES
 from ssc import MAX_BOOST, SSCError, Speaker, WRITABLE, check, check_eq, discover, number
@@ -24,11 +25,11 @@ class App:
         self.data, self.sim, self.speakers, self.lock = data, list(sim), {}, threading.RLock()
         self.pool, self.waking = ThreadPoolExecutor(16), set()      # speakers are slow to answer, so they are always asked at the same time
         data.mkdir(parents=True, exist_ok=True)
-        self.store = {"names": {}, "presets": {}, "originals": {}, "bypass": {}, "maxLevel": 100, "unsaved": [], "locked": False, "ab": {"slot": "a", "a": {}, "b": {}}, "target": "flat", "custom": TARGETS["tilt"], "room": None, "sides": {}, "theme": "dusk", "hosts": [], "hide": [], "guessedEq": {}, "autoEq": [45, 250]}
+        self.store = {"names": {}, "presets": {}, "originals": {}, "bypass": {}, "maxLevel": 100, "unsaved": [], "locked": False, "ab": {"slot": "a", "a": {}, "b": {}}, "target": "flat", "custom": TARGETS["tilt"], "room": None, "sides": {}, "theme": "dusk", "hosts": [], "hide": [], "guessedEq": {}, "autoEq": [45, 250], "link": False, "phones": {}, "pc": None}
         self.on_theme = lambda name: None
         f = data / "settings.json"
         if f.exists(): self.store.update(json.loads(f.read_text("utf-8")))
-        self.measure = Measurer(self, FakeAudio() if self.sim else None)
+        self.measure = Measurer(self, FakeAudio() if self.sim else None); self.link = Link(self)
     def persist(self):
         with self.lock:
             t = self.data / "settings.tmp"; t.write_text(json.dumps(self.store, indent=1), "utf-8"); t.replace(self.data / "settings.json")
@@ -232,7 +233,7 @@ class App:
         return {}
 
 class Handler(BaseHTTPRequestHandler):
-    app = None
+    app = remote = None         # remote: only on a phone, see link.py
     POST = {k: k.replace("-", "_") for k in ("set", "eq", "bypass", "find", "label", "preset-save", "preset-load", "preset-delete", "restore", "commit", "scan", "ab", "layout", "hide", "auto-range")} | {"lock": "lock_", "target": "set_target", "theme": "set_theme"}
     MPOST = {"config": "configure", "cal": "set_cal", "live": "live", "spl": "spl", "start": "start", "stop": "cancel", "average": "average", "rename": "rename", "delete": "delete", "match": "match_apply"}
     wbufsize = 1 << 16          # headers and body leave together
@@ -263,7 +264,11 @@ class Handler(BaseHTTPRequestHandler):
             if self.allowed(False): self.reply(200, (HERE / "fonts" / path[6:]).read_bytes(), "font/ttf")
             return
         if not self.allowed(): return
-        if path == "/api/state": self.run(self.app.state)
+        if self.remote and path == "/api/pc": return self.run(self.remote.state)
+        if self.remote and self.remote.on: return self.reply(*self.remote.send("GET", self.path))
+        if path == "/api/ping": self.reply(200, {})
+        elif path == "/api/link": self.run(self.app.link.state)
+        elif path == "/api/state": self.run(self.app.state)
         elif path == "/api/meter": self.run(self.app.meter)
         elif path == "/api/sweeps": self.run(self.app.measure.store.list)
         elif path == "/api/sweep": self.run(lambda: self.app.sweep(unquote(q)))
@@ -276,13 +281,16 @@ class Handler(BaseHTTPRequestHandler):
         else: self.reply(404, {"error": "Not found"})
     def do_POST(self):
         if not self.allowed(): return
+        special = {"/api/link": self.app.link.change, **({"/api/pc": self.remote.change} if self.remote else {})}.get(self.path)
         name = self.POST.get(self.path.removeprefix("/api/")); part = self.MPOST.get(self.path.removeprefix("/api/m/")) if self.path.startswith("/api/m/") else None
         n = int(self.headers.get("Content-Length") or 0)
-        if not (name or part) or n > 400_000: return self.reply(404, {"error": "Not found"})
+        if not (name or part or special) or n > 400_000: return self.reply(404, {"error": "Not found"})
         raw = self.rfile.read(n)
+        if self.remote and self.remote.on and self.path != "/api/pc": return self.reply(*self.remote.send("POST", self.path, raw))
         def go():
             b = json.loads(raw or b"{}")
             if not isinstance(b, dict): raise ValueError("Bad request")
+            if special: return special(b)
             if part: return getattr(self.app.measure, part)(b)
             return getattr(self.app, name)(b)
         self.run(go)
@@ -298,7 +306,7 @@ if __name__ == "__main__":
         from simulator import start
         sim = [("127.0.0.1", start(f"SIM{i}", .06)[1]) for i in (1, 2)]
     app = App(HERE / ("data-sim" if a.sim else "data"), sim)
-    srv = serve(app, a.port); url = f"http://127.0.0.1:{a.port}/"
+    app.link.resume(); srv = serve(app, a.port); url = f"http://127.0.0.1:{a.port}/"
     threading.Thread(target=app.scan, daemon=True).start()
     print(f"KH 80 dashboard: {url}\nClose this window to stop it.", flush=True)
     if not a.no_open: webbrowser.open(url)

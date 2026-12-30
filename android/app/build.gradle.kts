@@ -11,7 +11,7 @@ val shared = rootDir.parentFile
 val pyDir = layout.buildDirectory.dir("shared/python")
 val webDir = layout.buildDirectory.dir("shared/assets")
 val copyPython = tasks.register<Sync>("copyPython") {
-    from(shared) { include("server.py", "ssc.py", "measure.py", "rew.py", "rewparse.py", "simulator.py", "themes.py") }
+    from(shared) { include("server.py", "link.py", "ssc.py", "measure.py", "rew.py", "rewparse.py", "simulator.py", "themes.py") }
     into(pyDir)
 }
 val copyWeb = tasks.register<Sync>("copyWeb") {
