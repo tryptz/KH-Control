@@ -1,0 +1,54 @@
+"""Reads REW sweeps and works out cut-only EQ."""
+import datetime, pathlib
+import numpy as np
+from rewparse import load
+TEMP = pathlib.Path.home() / "REW" / "temp"
+GRID = np.geomspace(20, 20000, 400)
+FS = 48000
+
+def sweeps():
+    fs = sorted(TEMP.glob("*.mdat"), key=lambda p: p.stat().st_mtime, reverse=True) if TEMP.is_dir() else []
+    return [{"id": p.name, "time": datetime.datetime.fromtimestamp(p.stat().st_mtime).strftime("%b %d, %I:%M %p")} for p in fs[:40]]
+
+def smooth(f, s, frac, g):
+    p = np.concatenate([[0], np.cumsum(10 ** (s / 10))])
+    lo = np.minimum(np.searchsorted(f, g * 2 ** (-.5 / frac)), len(f) - 1)
+    hi = np.maximum(np.searchsorted(f, g * 2 ** (.5 / frac)), lo + 1)
+    return 10 * np.log10((p[hi] - p[lo]) / (hi - lo))
+
+def curve(name):
+    if name not in {s["id"] for s in sweeps()}: raise ValueError("That sweep isn't there any more")
+    for o in load(str(TEMP / name)):
+        if isinstance(o, dict) and o.get("cls") == "roomeqwizard.MeasData":
+            d = o["f"]; s = np.array(d["splValues"]["v"], float); f = d["startFreq"] + d["freqStep"] * np.arange(len(s))
+            y = smooth(f, s, 12, GRID) - smooth(f, s, 3, np.geomspace(300, 3000, 60)).mean()
+            cal = (d.get("meterCal") or {}).get("f", {}).get("sourceName") or ""
+            return {"id": name, "name": d.get("shortDesc") or "", "output": d.get("outputName") or "", "cal": cal,
+                    "f": GRID.round(2).tolist(), "db": y.round(2).tolist()}
+    raise ValueError("REW hasn't finished saving that sweep, or the format isn't supported")
+
+def response(kind, f0, q, db, f=GRID):
+    A = 10 ** (db / 40); w = 2 * np.pi * f0 / FS; c, al = np.cos(w), np.sin(w) / (2 * q); r = 2 * np.sqrt(A) * al
+    if kind == "PARAMETRIC": b, a = (1 + al * A, -2 * c, 1 - al * A), (1 + al / A, -2 * c, 1 - al / A)
+    else:
+        k = 1 if kind == "LOSHELF" else -1
+        b = (A * ((A + 1) - k * (A - 1) * c + r), k * 2 * A * ((A - 1) - k * (A + 1) * c), A * ((A + 1) - k * (A - 1) * c - r))
+        a = ((A + 1) + k * (A - 1) * c + r, -k * 2 * ((A - 1) + k * (A + 1) * c), (A + 1) + k * (A - 1) * c - r)
+    z = np.exp(-2j * np.pi * f / FS)
+    return 20 * np.log10(np.abs((b[0] + b[1] * z + b[2] * z * z) / (a[0] + a[1] * z + a[2] * z * z)))
+
+def suggest(db, bands=6, lo=80, hi=500, max_cut=9):
+    """Cuts only, 80-500 Hz: above that one mic position isn't trustworthy, below it the KH 80 has nothing to spare."""
+    y = np.array(db); k = (GRID >= lo * .8) & (GRID <= hi * 1.25); g, y = GRID[k], y[k]
+    def cost(total): e = y + total; return np.sum(np.where(e > 0, e ** 2, 0) + .8 * np.where(total < 0, np.minimum(e, 0) ** 2 - np.minimum(y, 0) ** 2, 0))
+    out, total = [], np.zeros_like(g)
+    for _ in range(bands):
+        base, best = cost(total), None
+        for f0 in np.geomspace(lo, hi, 50):
+            for q in (1, 1.5, 2.5, 4, 6, 9):
+                for cut in np.arange(1.5, max_cut + .1, 1.5):
+                    r = response("PARAMETRIC", f0, q, -cut, g); c = cost(total + r)
+                    if best is None or c < best[0]: best = (c, f0, q, -cut, r)
+        if base - best[0] < .03 * max(cost(np.zeros_like(g)), 1): break
+        out.append(best[1:4]); total = total + best[4]
+    return [{"frequency": round(float(f), 1), "q": q, "boost": float(c)} for f, q, c in sorted(out)]

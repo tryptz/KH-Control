@@ -1,0 +1,18 @@
+# your own names, serial numbers, presets, room and measurements: never upload these
+data/
+data-sim/
+*.npz
+*.mdat
+settings.json
+
+# built app
+*.exe
+*.exe.new
+*.zip
+build/
+dist/
+*.spec
+
+__pycache__/
+.claude/
+.vscode/
