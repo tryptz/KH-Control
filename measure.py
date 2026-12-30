@@ -305,7 +305,7 @@ class Measurer:
         self.calfile = app.data / "mic-calibration.txt"
     def _save(self): self.app.store["measure"] = self.cfg; self.app.persist()
     def interfaces(self):
-        d = self.audio.devices(); out = [{"key": x["key"], "in_id": x["id"], "out_id": x["id"], "in": x["in"], "out": x["out"], "rate": int(x["rate"]), "api": "ASIO"} for x in d if x["api"] == "ASIO" and x["in"] and x["out"]]
+        d = self.audio.devices(); out = [{"key": x["key"], "in_id": x["id"], "out_id": x["id"], "in": x["in"], "out": x["out"], "rate": int(x["rate"]), "api": x["api"]} for x in d if x["api"] in ("ASIO", "Android") and x["in"] and x["out"]]
         out.sort(key=lambda x: "FL Studio" in x["key"]); hw = lambda s: s[s.find("(") + 1:]; w = []
         for a in d:
             for b in d:

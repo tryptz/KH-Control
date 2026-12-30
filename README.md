@@ -1,6 +1,6 @@
 # KH Control
 
-**Control, measure and tune your Neumann KH 80 DSP speakers from your PC.**
+**Control, measure and tune your Neumann KH 80 DSP speakers from your PC or Android phone.**
 
 ![The Volume page: both speakers, the volume, and how they sound at your chair](docs/volume.jpg)
 
@@ -62,6 +62,17 @@ Save sounds and switch between them, store them in the speaker, set the logo bri
 
 No speakers nearby? `Practice Mode.bat` opens the app with two pretend ones. [README.txt](README.txt) has more help, including what to do if a speaker isn't found.
 
+## On Android
+
+The phone app is the same app with a simpler layout, and works without the PC (Android 8 or newer).
+
+- **Network:** put the phone on Wi-Fi that belongs to the same network as the speakers, for example a Wi-Fi access point plugged into the same switch. A guest network won't work.
+- **One at a time:** a speaker talks to one app at a time, so close KH Control on the PC first. The phone lets go of the speakers when you leave the app.
+- **Measuring:** plug the audio interface that feeds the speakers into the phone by USB. A measurement mic on that interface is best. The phone's own mic only gives a rough idea.
+- **No speakers nearby?** Tap **Try practice mode**.
+
+The Android version is new, and hasn't been tested with real speakers yet.
+
 ## Safety
 
 - Each EQ band stops at ±15 dB and output level at 100 dB SPL.
@@ -84,6 +95,8 @@ Leave out `--practice` to use real speakers. `build.bat` makes the `.exe` (also 
 python -m unittest test_dashboard test_measure
 ```
 
+For Android (needs the Android SDK, JDK 17 or newer and Python 3.13), run `gradlew assembleDebug` in the `android` folder. It copies the shared files from this folder by itself.
+
 The tests only use pretend speakers.
 
 | File | What it is |
@@ -93,6 +106,7 @@ The tests only use pretend speakers.
 | `ssc.py` | Talks to the speakers (Sennheiser Sound Control, TCP port 45) |
 | `measure.py`, `rew.py`, `rewparse.py` | Sweeps, analysis and reading REW files |
 | `simulator.py` | The pretend speakers |
+| `android/` | The Android app: a window, Wi-Fi and audio around the same Python and page |
 | `ui/` | The page: edit here, then run `python ui/build.py` to update `index.html` |
 
 ## Credits
