@@ -2,6 +2,11 @@
 
 **Control, measure and tune your Neumann KH 80 DSP speakers from your PC or Android phone.**
 
+<a href="https://github.com/tryptz/KH-Control/releases/download/v1.1/KH-Control-Setup-1.1.exe"><img src="docs/download-windows.png" width="236" alt="Download for Windows"></a>
+<a href="https://github.com/tryptz/KH-Control/releases/download/v1.1/KH-Control-1.1.apk"><img src="docs/download-android.png" width="236" alt="Download for Android"></a>
+
+Windows 10 or 11, Android 8 or newer. [What's new](../../releases/latest)
+
 ![The Volume page: both speakers, the volume, and how they sound at your chair](docs/volume.jpg)
 
 ## What it's for
@@ -133,4 +138,4 @@ The tests only use pretend speakers.
 
 ## Credits
 
-AutoEq uses the algorithm from [Tryptify](https://github.com/tryptz/Tryptify). Typeface: [Inter](https://rsms.me/inter/), © The Inter Project Authors, SIL Open Font License 1.1. Neumann and KH 80 are trademarks of their owner.
+AutoEq uses the algorithm from [Tryptify](https://github.com/tryptz/Tryptify). Typeface: [Inter](https://rsms.me/inter/), © The Inter Project Authors, SIL Open Font License 1.1. Neumann and KH 80 are trademarks of their owner. Windows is a trademark of Microsoft. Android is a trademark of Google LLC. The Android robot is reproduced or modified from work created and shared by Google and used according to terms described in the [Creative Commons 3.0 Attribution License](https://creativecommons.org/licenses/by/3.0/).
