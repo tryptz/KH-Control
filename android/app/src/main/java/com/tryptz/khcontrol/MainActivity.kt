@@ -27,7 +27,6 @@ import java.util.concurrent.Executors
 
 /** Shows the shared page. The Python server behind it runs inside this app and only answers this phone. */
 class MainActivity : Activity() {
-    private val work = Executors.newSingleThreadExecutor()
     private lateinit var root: FrameLayout
     private lateinit var web: WebView
     private lateinit var phone: Phone
@@ -57,7 +56,11 @@ class MainActivity : Activity() {
                 }
             }
             webViewClient = object : WebViewClient() {
-                override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean { recreate(); return true }
+                override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                    // Android stopped the page, for example to free memory. Start it again, but don't keep trying for ever.
+                    if (++crashes <= 3) recreate() else Toast.makeText(this@MainActivity, "Android's WebView keeps stopping. Update \"Android System WebView\" in the Play Store.", Toast.LENGTH_LONG).show()
+                    return true
+                }
             }
         }
         root.addView(web); setContentView(root); if (Build.VERSION.SDK_INT >= 30) window.setDecorFitsSystemWindows(false)
@@ -119,7 +122,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         work.execute { try { py?.callAttr("stop") } catch (_: Exception) {} }
-        work.shutdown(); web.destroy(); super.onDestroy()
+        root.removeView(web); web.destroy(); super.onDestroy()
     }
 
     @Deprecated("Deprecated in Java")
@@ -146,5 +149,10 @@ class MainActivity : Activity() {
         }
     }
 
-    private companion object { const val PICK = 1; const val SAVE = 2; const val MIC = 3 }
+    private companion object {
+        const val PICK = 1; const val SAVE = 2; const val MIC = 3
+        /** One queue for the whole app, so that when Android rebuilds the window the old server stops before the new one starts. */
+        var crashes = 0
+        val work = Executors.newSingleThreadExecutor()
+    }
 }
