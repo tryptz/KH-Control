@@ -48,7 +48,7 @@ android {
 chaquopy {
     defaultConfig {
         version = "3.13"
-        pip { install("numpy") }
+        pip { install("numpy==2.6.0") }
     }
     sourceSets.getByName("main") { srcDir(pyDir) }
 }
