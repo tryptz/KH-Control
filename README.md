@@ -61,7 +61,7 @@ Two pretend speakers in a simulated room, with measurements ready to look at. Th
 
 ## Getting started
 
-1. Run `KH-Control-Setup-1.1.exe`. It installs for your Windows account, with no administrator needed. Used the zip version before? Setup offers to bring your measurements, presets and room along.
+1. Download `KH-Control-Setup-1.1.exe` from [Releases](../../releases) and run it. It installs for your Windows account, with no administrator needed. Used the zip version before? Setup offers to bring your measurements, presets and room along.
 2. Connect both speakers and the PC to a plain network switch.
 3. **Turn your music right down**, then set the switch on the back of each speaker to **NETWORK CONTROL**. The level knob stops applying, so loudness can jump.
 4. Open **KH Control** from the Start menu. Windows may warn about an unknown publisher because the app isn't signed.
@@ -70,7 +70,7 @@ No speakers nearby? **KH Control practice** in the Start menu opens the app with
 
 ## On Android
 
-The phone app is the same app with a simpler layout (Android 8 or newer).
+The phone app is the same app with a simpler layout (Android 8 or newer). Download `KH-Control-1.1.apk` from [Releases](../../releases) and open it on your phone.
 
 | Volume | EQ | Measure | Room |
 | --- | --- | --- | --- |
