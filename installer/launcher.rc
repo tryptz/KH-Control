@@ -1,0 +1,17 @@
+#include <windows.h>
+1 ICON "../icon.ico"
+1 24 "launcher.manifest"
+1 VERSIONINFO
+FILEVERSION VER,0,0
+PRODUCTVERSION VER,0,0
+BEGIN
+  BLOCK "StringFileInfo" BEGIN BLOCK "040904B0" BEGIN
+    VALUE "CompanyName", "tryptz"
+    VALUE "FileDescription", "KH Control"
+    VALUE "ProductName", "KH Control"
+    VALUE "OriginalFilename", "KH Control.exe"
+    VALUE "FileVersion", VERTEXT
+    VALUE "ProductVersion", VERTEXT
+  END END
+  BLOCK "VarFileInfo" BEGIN VALUE "Translation", 0x409, 1200 END
+END

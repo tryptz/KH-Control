@@ -5,3 +5,4 @@
 *.jpg binary
 *.jar binary
 gradlew text eol=lf
+*.sh text eol=lf

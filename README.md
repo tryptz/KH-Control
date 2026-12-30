@@ -55,12 +55,12 @@ Save sounds and switch between them, store them in the speaker, set the logo bri
 
 ## Getting started
 
-1. Download the zip from [Releases](../../releases) and unzip it somewhere permanent.
+1. Run `KH-Control-Setup-1.0.exe`. It installs for your Windows account, with no administrator needed. Used the zip version before? Setup offers to bring your measurements, presets and room along.
 2. Connect both speakers and the PC to a plain network switch.
 3. **Turn your music right down**, then set the switch on the back of each speaker to **NETWORK CONTROL**. The level knob stops applying, so loudness can jump.
-4. Open `KH80 Control.exe`. Windows may warn about an unknown publisher because the app isn't signed.
+4. Open **KH Control** from the Start menu. Windows may warn about an unknown publisher because the app isn't signed.
 
-No speakers nearby? `Practice Mode.bat` opens the app with two pretend ones. [README.txt](README.txt) has more help, including what to do if a speaker isn't found.
+No speakers nearby? **KH Control practice** in the Start menu opens the app with two pretend ones. [README.txt](README.txt) has more help, including what to do if a speaker isn't found.
 
 ## On Android
 
@@ -99,7 +99,7 @@ pip install -r requirements.txt
 python app.py --practice
 ```
 
-Leave out `--practice` to use real speakers. `build.bat` makes the `.exe` (also needs `pip install pyinstaller`).
+Leave out `--practice` to use real speakers. `installer/build.sh` makes the Windows setup program on Linux (or WSL). `build.bat` makes a single `.exe` on Windows instead (also needs `pip install pyinstaller`).
 
 ```
 python -m unittest test_dashboard test_measure test_link
@@ -118,6 +118,7 @@ The tests only use pretend speakers.
 | `link.py` | Lets the Android app connect through the PC |
 | `simulator.py` | The pretend speakers |
 | `android/` | The Android app: a window, Wi-Fi and audio around the same Python and page |
+| `installer/` | Makes the Windows setup program |
 | `ui/` | The page: edit here, then run `python ui/build.py` to update `index.html` |
 
 ## Credits
