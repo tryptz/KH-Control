@@ -52,7 +52,7 @@ GOOD TO KNOW
 - Changes are lost at power-off until you press "Store in speaker".
 - "Undo everything" returns to how the speaker was when the app first saw it.
 - Neumann's MA 1 alignment software overwrites settings stored in the speaker.
-- Boost is limited to +3 dB and output level to 100 dB SPL.
+- Each EQ band is limited to +/-15 dB and output level to 100 dB SPL.
 - Your names, presets, room and measurements are kept in a "data" folder beside
   the app if there is one, otherwise in %LOCALAPPDATA%\KH80 Control.
 

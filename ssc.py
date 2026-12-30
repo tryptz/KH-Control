@@ -14,7 +14,7 @@ WRITABLE = {
     "ui/logo/brightness": (int, 0, 100),
     "device/standby/enabled": bool, "device/standby/auto_standby_time": (int, 0, 240), "device/standby/level": (int, -93, -63),
 }
-MAX_BOOST = 3.0
+MAX_BOOST, MAX_GAIN = 15.0, 3.0      # dB per band. The speaker itself takes up to +24 for both.
 MAX_ASK = 160          # bytes. A KH 80 takes 40 to 140 ms per message and refuses ones much longer than this.
 METER = ("m/audio", "device/temperature")
 
@@ -57,12 +57,12 @@ def check(path, v, max_level):
 def check_eq(eq, n, trusted=False):
     if not isinstance(eq, dict) or set(eq) != set(EQ_FIELDS): raise ValueError("EQ data is incomplete")
     if any(not isinstance(eq[k], list) or len(eq[k]) != n for k in EQ_FIELDS): raise ValueError(f"EQ needs {n} bands")
-    top = 24 if trusted else MAX_BOOST
+    top, high = (24, 24) if trusted else (MAX_BOOST, MAX_GAIN)
     for i in range(n):
         if eq["type"][i] not in EQ_TYPES: raise ValueError("Unknown filter type")
         if not isinstance(eq["enabled"][i], bool): raise ValueError("Band on/off must be true or false")
         number(eq["q"][i], .1, 16, "Q"); number(eq["frequency"][i], 10, 24000, "Frequency")
-        number(eq["gain"][i], -99, top, "Band gain"); number(eq["boost"][i], -99, top, "Boost")
+        number(eq["gain"][i], -99, high, "Band gain"); number(eq["boost"][i], -99, top, "Boost")
     return {k: list(eq[k]) for k in EQ_FIELDS}
 
 class Speaker:

@@ -25,9 +25,10 @@ class T(unittest.TestCase):
     def test_limits(self):
         for p, v in (("audio/out/dimm", 1), ("audio/out/level", 101), ("audio/out/mute", 1), ("audio/out/delay", None), ("device/update/enable", True), ("audio/in/gain", float("nan"))):
             self.assertEqual(self.req("/api/set", {"serials": ["A"], "path": p, "value": v})[0], 400, p)
-        self.assertEqual(self.req("/api/eq", {"serials": ["A"], "eq": self.eq(boost=[4.0] + [0.0] * 9)})[0], 400)
+        self.assertEqual(self.req("/api/eq", {"serials": ["A"], "eq": self.eq(boost=[15.5] + [0.0] * 9)})[0], 400)
         self.assertEqual(self.req("/api/eq", {"serials": ["A"], "eq": self.eq(q=[1.0])})[0], 400)
         self.assertEqual(self.sims[0][3], [])
+        for b in (15.0, -15.0): self.assertEqual(self.req("/api/eq", {"serials": ["A"], "eq": self.eq(boost=[b] + [0.0] * 9)})[0], 200); self.assertEqual(self.out()["equalizer"]["boost"][0], b)
     def test_other_sites_blocked(self):
         b = {"serials": ["A"], "path": "audio/out/mute", "value": True}
         self.assertEqual(self.req("/api/set", b, **{"X-Token": "no"})[0], 403)

@@ -29,7 +29,7 @@ No speakers nearby? `Practice Mode.bat` opens the app with two pretend ones. [RE
 
 ## Safety
 
-- EQ boost stops at +3 dB and output level at 100 dB SPL.
+- Each EQ band stops at ±15 dB and output level at 100 dB SPL.
 - The limiter and firmware updates are never touched.
 - The original settings are saved the first time a speaker is seen, so you can always go back.
 - The app only listens on your own PC, and sends nothing to the internet.
