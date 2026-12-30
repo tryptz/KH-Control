@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import numpy as np
 import rew
 from link import Link
-from measure import FakeAudio, Measurer
+from measure import DemoRoom, Measurer
 from themes import THEMES
 from ssc import MAX_BOOST, SSCError, Speaker, WRITABLE, check, check_eq, discover, number
 
@@ -29,7 +29,14 @@ class App:
         self.on_theme = lambda name: None
         f = data / "settings.json"
         if f.exists(): self.store.update(json.loads(f.read_text("utf-8")))
-        self.measure = Measurer(self, FakeAudio() if self.sim else None); self.link = Link(self)
+        self.measure = Measurer(self, DemoRoom(self) if self.sim else None); self.link = Link(self)
+    def practice(self):
+        """Practice mode, the first time: names the pretend speakers and gives them a simulated measurement each, so there is something to look at."""
+        self.scan()
+        if not self.store["names"]: self.store["names"] = dict(zip(sorted(self.speakers), ("Left", "Right"))); self.persist()
+        try:
+            if not any(s["app"] for s in self.measure.store.list()): self.measure.simulate("Simulated")
+        except Exception: pass      # practice mode is still useful without them
     def persist(self):
         with self.lock:
             t = self.data / "settings.tmp"; t.write_text(json.dumps(self.store, indent=1), "utf-8"); t.replace(self.data / "settings.json")
@@ -306,6 +313,7 @@ if __name__ == "__main__":
         from simulator import start
         sim = [("127.0.0.1", start(f"SIM{i}", .06)[1]) for i in (1, 2)]
     app = App(HERE / ("data-sim" if a.sim else "data"), sim)
+    if a.sim: app.practice()
     app.link.resume(); srv = serve(app, a.port); url = f"http://127.0.0.1:{a.port}/"
     threading.Thread(target=app.scan, daemon=True).start()
     print(f"KH 80 dashboard: {url}\nClose this window to stop it.", flush=True)

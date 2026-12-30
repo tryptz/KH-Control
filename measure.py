@@ -109,6 +109,31 @@ class FakeAudio(Audio):
         self.live = {"s": None, "fs": fs, "t": time.time(), "st": {"buf": self._mic(x, fs), "n": 0}}
     def live_stop(self): self.live = None
 
+class DemoRoom(FakeAudio):
+    """Practice mode's room: bass like a small untreated room, played through the pretend speakers with the EQ, level and delay they have now."""
+    # room modes for left and right: Hz, width, dB
+    MODES = (((43, 5, 8), (68, 4.5, -9), (98, 6, 5), (126, 5, 7), (163, 4, -7), (215, 4, 4.5), (330, 3, -3.5)), ((44, 5, 7), (71, 4, -7.5), (101, 6, 6), (131, 5, 5), (172, 4, -8), (222, 4, 5), (350, 3, -3)))
+    ECHOES = ((.0011, .16), (.0034, .13), (.0057, -.11), (.0092, .09), (.0131, -.07), (.0187, .06))        # desk, side wall, ceiling...: seconds later, how loud
+    def __init__(self, app, speed=8): super().__init__(speed); self.app = app
+    def room(self, fs, ch):
+        n = int(1.2 * fs); f = np.fft.rfftfreq(n, 1 / fs); d = self.DELAY[ch] + self.LAT; s = 1j * np.maximum(f, .1) / 52
+        H = np.exp(-2j * np.pi * f * d) * (s * s / (s * s + 1.2 * s + 1)) * rew.band("HISHELF", 7000, .6, -2., f)      # the speaker's own low end, and air
+        for f0, q, g in self.MODES[ch]: H = H * rew.band("PARAMETRIC", f0, q, float(g), f)
+        H = H * (1 + sum(g * np.exp(-2j * np.pi * f * t * (1 + .07 * ch)) / (1 + 1j * f / 5000) for t, g in self.ECHOES))
+        t = np.arange(n) / fs - d; tail = np.random.default_rng(5 + ch).normal(size=n) * np.where(t > .004, np.exp(-6.9078 * t / .35), 0) * .0025
+        return (np.fft.irfft(H, n) + tail) * (1, 10 ** (.8 / 20))[ch] * .3
+    def _mic(self, play, fs):
+        play = np.array(play, float)
+        for ch, side in enumerate(("left", "right")[:play.shape[1]]):
+            s = self.app.side(side)
+            if not s or not play[:, ch].any(): continue
+            st = s.settings(); eq = st["eq"]; n = 1 << int(np.ceil(np.log2(len(play) + fs))); f = np.fft.rfftfreq(n, 1 / fs)
+            H = np.exp(-2j * np.pi * f * st["audio/out/delay"] / 48000) * 10 ** ((st["audio/out/level"] - 100) / 20) * (not st["audio/out/mute"])
+            for kind, f0, q, g, gain, on in zip(*(eq[k] for k in ("type", "frequency", "q", "boost", "gain", "enabled"))):
+                if on and kind in ("PARAMETRIC", "LOSHELF", "HISHELF"): H = H * rew.band(kind, f0, q, float(g), f) * 10 ** (gain / 20)
+            play[:, ch] = np.fft.irfft(np.fft.rfft(play[:, ch], n) * H, n)[:len(play)]
+        return super()._mic(play, fs)
+
 # ------------------------------------------------------------------ signal processing
 def sweep(fs, T, level):
     n = int(T * fs); f2 = min(F2, .46 * fs); L = T / np.log(f2 / F1); t = np.arange(n) / fs
@@ -297,6 +322,7 @@ def weight(f, kind):
     return c * 1.0072 if kind == "C" else c * f2 / np.sqrt((f2 + 107.7 ** 2) * (f2 + 737.9 ** 2)) * 1.2589
 
 class Measurer:
+    FRESH = {"running": True, "progress": 0, "text": "Starting", "error": None}
     SECS, VIEWS = (3, 5.5, 11, 22), {"response": response, "timing": timing, "decay": decay, "waterfall": waterfall, "distortion": distortion, "summary": summary}
     def __init__(self, app, audio=None):
         self.app, self.audio, self.store = app, audio or Audio(), Store(app.data / "measurements")
@@ -388,9 +414,14 @@ class Measurer:
         with self.lock:
             if self.job["running"]: raise ValueError("A measurement is already running")
             self.audio.live_stop(); cfg, fs = self._cfg(); cal = self.cal(); self.stop.clear()
-            self.job = {"running": True, "progress": 0, "text": "Starting", "ids": [], "warnings": [], "error": None}
+            self.job = {**self.FRESH, "ids": [], "warnings": []}
             threading.Thread(target=self._job, args=(cfg, fs, cal, dict(self.cfg), ["left", "right"] if which == "both" else [which], str(b.get("name", "")).strip()[:40]), daemon=True).start()
         return self.state()
+    def simulate(self, name):
+        """A measurement of both pretend speakers, without the wait."""
+        audio, speed = self.audio, self.audio.speed; audio.speed = 1e6
+        try: self.interfaces(); cfg, fs = self._cfg(); self.job = {**self.FRESH, "ids": [], "warnings": []}; self._job(cfg, fs, self.cal(), dict(self.cfg), ["left", "right"], name); self.job = {"running": False}
+        finally: audio.speed = speed
     def cancel(self, b): self.stop.set(); self.audio.live_stop(); return {}
     def close(self): self.stop.set(); self.audio.live_stop()
     def _job(self, cfg, fs, cal, c, sides, name):

@@ -34,7 +34,9 @@ def main():
         from simulator import start
         sim = [("127.0.0.1", start(f"SIM{i}", .06)[1]) for i in (1, 2)]; data = data / "practice"
     data.mkdir(parents=True, exist_ok=True)
-    app = App(data, sim); app.link.resume(); srv = serve(app, a.port)
+    app = App(data, sim)
+    if a.practice: app.practice()
+    app.link.resume(); srv = serve(app, a.port)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     webview.settings["ALLOW_DOWNLOADS"] = True      # for exporting measurements
     w = webview.create_window(title, f"http://127.0.0.1:{srv.server_port}/", width=1320, height=900, min_size=(860, 620), background_color=THEMES[app.store["theme"]][1])

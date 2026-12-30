@@ -74,4 +74,21 @@ class T(unittest.TestCase):
             far = (G < lo / 2) | (G > hi * 2); self.assertLess(np.abs(eq[far]).max(initial=0), 1)                       # leaves the rest alone
         self.assertEqual(server.rew.suggest(db * 0), [])
         self.assertTrue(all(b["boost"] <= 3 for b in server.rew.suggest(R("PARAMETRIC", 9000, 2, -10), 7000, 20000)))        # treble is boosted less
+class Practice(unittest.TestCase):
+    def test_simulated_measurements(self):
+        """AutoEq in practice mode really evens out the pretend room, and the next measurement shows it."""
+        with tempfile.TemporaryDirectory() as tmp:
+            sims = [start("A"), start("B")]; app = server.App(pathlib.Path(tmp), [("127.0.0.1", s[1]) for s in sims])
+            try:
+                app.practice(); got = [s for s in app.measure.store.list() if s["app"]]; self.assertEqual(sorted(s["name"] for s in got), ["Simulated Left", "Simulated Right"]); self.assertFalse(app.measure.job["running"])
+                app.practice(); self.assertEqual(len([s for s in app.measure.store.list() if s["app"]]), 2)      # only the first time
+                g, s = server.rew.GRID, app.side("left"); k = (g > 45) & (g < 250); i = next(x["id"] for x in got if x["name"].endswith("Left")); before = np.array(app.sweep(i)["db"]); self.assertGreater(np.std(before[k]), 3)
+                eq = s.eq(); r = app.suggest(i)
+                for n, b in enumerate(r): eq["type"][n] = "PARAMETRIC"; eq["enabled"][n] = True; eq["frequency"][n], eq["q"][n], eq["boost"][n] = b["frequency"], b["q"], b["boost"]
+                s.set_eq(eq); time.sleep(1.1); app.measure.simulate("After"); m = app.sweep(next(x["id"] for x in app.measure.store.list() if x["name"] == "After Left")); after = np.array(m["db"])
+                self.assertLess(np.std(after[k]), np.std(before[k]) / 2); np.testing.assert_allclose((after - np.array(m["then"]))[k], before[k], atol=.8)      # taking the EQ out again gives the first one back
+                s.set("audio/out/mute", True); time.sleep(1.1); app.measure.simulate("Muted"); self.assertNotIn("Muted Left", [x["name"] for x in app.measure.store.list()])
+            finally:
+                for x in app.speakers.values(): x.close()
+                for x in sims: x[0].shutdown(); x[0].server_close()
 if __name__ == "__main__": unittest.main()

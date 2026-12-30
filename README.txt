@@ -10,8 +10,9 @@ START
 4. Open "KH80 Control.exe". Nothing else needs installing.
 Windows may warn about an unknown publisher because the app isn't signed.
 
-"Practice Mode.bat" opens the app with pretend speakers, so you can try
-everything safely.
+Practice mode ("KH Control practice" in the Start menu, or "Practice Mode.bat")
+opens the app with pretend speakers and simulated measurements, so you can try
+everything safely. Press AutoEq, measure again and see what changed.
 
 NO SPEAKER, OR ONLY ONE?
 - Check that speaker's power and that its network cable clicks in at both ends.

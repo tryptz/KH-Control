@@ -33,7 +33,9 @@ You need two KH 80 DSP speakers on a wired network. Measuring also needs a measu
 
 ### Measure: see what you hear
 
-![Measure: left and right speaker compared](docs/measure.jpg)
+![Measure: the left speaker before and after AutoEq](docs/measure.jpg)
+
+*The same speaker before (blue) and after AutoEq (red), in practice mode's simulated room.*
 
 - One button measures both speakers.
 - Frequency, phase, reflections, decay, distortion and more, plus a before/after view.
@@ -51,11 +53,15 @@ You need two KH 80 DSP speakers on a wired network. Measuring also needs a measu
 
 Save sounds and switch between them, store them in the speaker, set the logo brightness and standby, and lock your calibration.
 
-*All pictures show practice mode, with pretend speakers and a pretend room.*
+### Practice mode: try it without speakers
+
+Two pretend speakers in a simulated room, with measurements ready to look at. The room reacts to your EQ: press **AutoEq**, measure again, and see what changed.
+
+*All pictures show practice mode. The speakers, the room and the measurements are simulated.*
 
 ## Getting started
 
-1. Run `KH-Control-Setup-1.0.exe`. It installs for your Windows account, with no administrator needed. Used the zip version before? Setup offers to bring your measurements, presets and room along.
+1. Run `KH-Control-Setup-1.1.exe`. It installs for your Windows account, with no administrator needed. Used the zip version before? Setup offers to bring your measurements, presets and room along.
 2. Connect both speakers and the PC to a plain network switch.
 3. **Turn your music right down**, then set the switch on the back of each speaker to **NETWORK CONTROL**. The level knob stops applying, so loudness can jump.
 4. Open **KH Control** from the Start menu. Windows may warn about an unknown publisher because the app isn't signed.
@@ -65,6 +71,10 @@ No speakers nearby? **KH Control practice** in the Start menu opens the app with
 ## On Android
 
 The phone app is the same app with a simpler layout (Android 8 or newer).
+
+| Volume | EQ | Measure | Room |
+| --- | --- | --- | --- |
+| ![Volume on the phone](docs/phone-volume.jpg) | ![EQ on the phone](docs/phone-eq.jpg) | ![Measure on the phone](docs/phone-measure.jpg) | ![Room on the phone](docs/phone-room.jpg) |
 
 There are two ways to connect:
 

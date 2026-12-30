@@ -47,6 +47,7 @@ def start(data, web, practice, phone):
         from simulator import start as pretend
         now["sim"] = now.get("sim") or [("127.0.0.1", pretend(f"SIM{i}", .06)[1]) for i in (1, 2)]; sim = now["sim"]; data = data / "practice"
     app = server.App(data, sim)
+    if practice: app.practice()
     if not practice:
         app.measure.audio = PhoneAudio(phone); ids = json.loads(phone.networks())
         if ids: app.store["hosts"] = [f"{h.split('%')[0]}%{ids[0]}" for h in app.store["hosts"]]      # the network's number can change between visits

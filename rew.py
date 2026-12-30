@@ -27,7 +27,9 @@ def curve(name):
                     "f": GRID.round(2).tolist(), "db": y.round(2).tolist()}
     raise ValueError("REW hasn't finished saving that sweep, or the format isn't supported")
 
-def response(kind, f0, q, db, f=GRID):
+def response(kind, f0, q, db, f=GRID): return 20 * np.log10(np.abs(band(kind, f0, q, db, f)))
+def band(kind, f0, q, db, f):
+    """One EQ band with its phase, as the speaker plays it."""
     A = 10 ** (db / 40); w = 2 * np.pi * f0 / FS; c, al = np.cos(w), np.sin(w) / (2 * q); r = 2 * np.sqrt(A) * al
     if kind == "PARAMETRIC": b, a = (1 + al * A, -2 * c, 1 - al * A), (1 + al / A, -2 * c, 1 - al / A)
     else:
@@ -35,7 +37,7 @@ def response(kind, f0, q, db, f=GRID):
         b = (A * ((A + 1) - k * (A - 1) * c + r), k * 2 * A * ((A - 1) - k * (A + 1) * c), A * ((A + 1) - k * (A - 1) * c - r))
         a = ((A + 1) + k * (A - 1) * c + r, -k * 2 * ((A - 1) + k * (A + 1) * c), (A + 1) + k * (A - 1) * c - r)
     z = np.exp(-2j * np.pi * f / FS)
-    return 20 * np.log10(np.abs((b[0] + b[1] * z + b[2] * z * z) / (a[0] + a[1] * z + a[2] * z * z)))
+    return (b[0] + b[1] * z + b[2] * z * z) / (a[0] + a[1] * z + a[2] * z * z)
 
 # ---- AutoEq: the algorithm from Tryptify (AutoEqEngine.kt), which grew out of SeapEngine's
 MAX_DB, MIN_Q, MAX_Q = 12, .6, 5
