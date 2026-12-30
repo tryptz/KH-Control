@@ -38,7 +38,9 @@ MEASURING
    at the speakers, or the 90 degree file with it pointing at the ceiling.
 3. Put the mic where your head goes, bypass EQ and press Measure both.
 4. Use Match left and right, then AutoEq in DSP studio, and measure again.
-   AutoEq cuts peaks from 45 to 250 Hz. You can choose any range from 20 Hz to
+   AutoEq lowers peaks and fills dips from 45 to 250 Hz. A dip caused by sound
+   cancelling off a wall can't be filled by EQ: if one stays after measuring
+   again, turn that boost off. You can choose any range from 20 Hz to
    20 kHz, but above about 500 Hz small mic movements change the result.
 The newest measurement shows by itself in the Volume and DSP studio graphs, left
 and right together. Choose another under Room correction in DSP studio.

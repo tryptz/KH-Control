@@ -1,4 +1,4 @@
-"""Reads REW sweeps and works out cut-only EQ."""
+"""Reads REW sweeps and works out AutoEq."""
 import datetime, pathlib
 import numpy as np
 from rewparse import load
@@ -37,15 +37,44 @@ def response(kind, f0, q, db, f=GRID):
     z = np.exp(-2j * np.pi * f / FS)
     return 20 * np.log10(np.abs((b[0] + b[1] * z + b[2] * z * z) / (a[0] + a[1] * z + a[2] * z * z)))
 
-def suggest(db, lo=45, hi=250, bands=6, max_cut=9):
-    """Cuts only, and only for peaks between lo and hi Hz. Counts an octave either side, so a cut near the edge can't dig a hole next door."""
-    y = np.array(db); k = (GRID >= lo / 2) & (GRID <= hi * 2); g, y = GRID[k], y[k]; inside = (g >= lo) & (g <= hi)
-    def cost(total): e = y + total; return np.sum(np.where((e > 0) & inside, e ** 2, 0) + .8 * np.where(total < 0, np.minimum(e, 0) ** 2 - np.minimum(y, 0) ** 2, 0), axis=-1)
-    tries = [(f0, q, -cut) for f0 in np.geomspace(lo, hi, max(12, round(19 * np.log2(hi / lo)))) for q in (1, 1.5, 2.5, 4, 6, 9) for cut in np.arange(1.5, max_cut + .1, 1.5)]
-    f0, q, cut = np.array(tries).T[:, :, None]; r = response("PARAMETRIC", f0, q, cut, g)      # every possible cut, worked out once
-    out, total, start = [], np.zeros_like(g), cost(np.zeros_like(g))
-    for _ in range(bands):
-        c = cost(total + r); i = int(np.argmin(c))
-        if cost(total) - c[i] < .03 * max(start, 1): break
-        out.append(tries[i]); total = total + r[i]
-    return [{"frequency": round(float(f), 1), "q": q, "boost": float(c)} for f, q, c in sorted(out)]
+# ---- AutoEq: the algorithm from Tryptify (AutoEqEngine.kt), which grew out of SeapEngine's
+MAX_DB, MIN_Q, MAX_Q = 12, .6, 5
+def boost_cap(f): return np.where(f > 6000, 3, np.where(f > 3000, 6, MAX_DB))      # treble is boosted less
+def priority(f): return np.where(f < 300, 1.5, np.where(f < 4000, 1, np.where(f < 8000, .5, .25)))
+
+def autoeq(f, err, bands=10, lo=20, hi=16000):
+    """err: dB above the target at each f. Returns [frequency, q, boost] rows."""
+    err, use, w, out = np.array(err, float), (f >= lo) & (f <= hi), priority(f), []
+    if not use.any(): return []
+    # first pass: each band fixes the biggest error left by the ones before it
+    while len(out) < bands:
+        v = err.copy(); v[1:-1] = (err[:-2] + err[1:-1] + err[2:]) / 3
+        i = int(np.argmax(np.where(use, np.abs(v * w), -1))); f0 = f[i]
+        g = float(np.clip(-v[i], -MAX_DB, boost_cap(f0)))
+        if abs(g) < .2: break
+        low = np.abs(err) < abs(v[i] / 2); a, b = np.flatnonzero(low[:i + 1]), np.flatnonzero(low[i:])      # how wide the error is at half its height
+        bw = max(.1, np.log2((f[i + b[0]] if len(b) else f0) / max(1, f[a[-1]] if len(a) else f0)))
+        q = min(MAX_Q, max(MIN_Q, 2 ** (bw / 2) / (2 ** bw - 1)))
+        if f0 > 5000: q = min(q, 3)
+        if g > 0: q = min(q, 2)
+        out.append([f0, q, g]); err = err + response("PARAMETRIC", f0, q, g, f)
+    # second pass: fit each band again to what all the others leave, up to 4 times round
+    w, before = np.where(use, w, 0), np.inf
+    for _ in range(4):
+        for k, (f0, q, g) in enumerate(out):
+            rest = err - response("PARAMETRIC", f0, q, g, f)
+            fc = np.repeat(np.clip(f0 * np.array([.71, .84, 1, 1.19, 1.41]), lo, hi), 5)[:, None]
+            qc = np.tile(np.clip(q * np.array([.5, .7, 1, 1.4, 2]), MIN_Q, MAX_Q), 5)[:, None]; qc = np.where(fc > 5000, np.minimum(qc, 3), qc)
+            one = response("PARAMETRIC", fc, qc, 1., f); gc = -np.sum(w * rest * one, 1, keepdims=True) / (1e-9 + np.sum(w * one * one, 1, keepdims=True))
+            gc = np.clip(gc, -MAX_DB, boost_cap(fc)); qc = np.where(gc > 0, np.minimum(qc, 2), qc)
+            r = rest + response("PARAMETRIC", fc, qc, gc, f); j = int(np.argmin(np.sum(w * r * r, 1)))
+            out[k] = [float(fc[j, 0]), float(qc[j, 0]), float(gc[j, 0])]; err = r[j]
+        left = np.sum(w * err * err)
+        if before - left < before * .005: break
+        before = left
+    return sorted(b for b in out if abs(b[2]) >= .2)
+
+def suggest(db, lo=45, hi=250, bands=10):
+    """AutoEq for a curve on GRID that shows how far the sound is from the house curve."""
+    y = np.array(db, float); y -= y[(GRID >= 250) & (GRID <= 2500)].mean()
+    return [{"frequency": round(f, 1), "q": round(q, 2), "boost": round(g, 1)} for f, q, g in autoeq(GRID, y, bands, lo, hi)]

@@ -65,11 +65,13 @@ class T(unittest.TestCase):
             avg = self.app.sweep(self.m.average({"ids": [i, self.ids[0]]})["id"]); self.assertTrue(avg["eqOn"]); self.assertIsNone(avg["then"])
             json.dumps(self.app.suggest(i), allow_nan=False)
         finally: s.set_eq(old)
-    def test_auto_eq_range(self):
-        peaks = {60: 6, 150: 6, 1000: 6, 8000: 6}; db = sum(server.rew.response("PARAMETRIC", f, 4, g) for f, g in peaks.items())
-        for lo, hi, found in ((45, 250, [60, 150]), (100, 250, [150]), (500, 2000, [1000]), (20, 20000, list(peaks))):
-            r = server.rew.suggest(db, lo, hi); self.assertTrue(all(lo <= b["frequency"] <= hi and b["boost"] < 0 for b in r), r)
-            left = db + sum(server.rew.response("PARAMETRIC", b["frequency"], b["q"], b["boost"]) for b in r); self.assertGreater(left.min(), -2.5)
-            for f in found: self.assertLess(np.interp(f, server.rew.GRID, left), 2, (lo, hi, f))
+    def test_auto_eq(self):
+        R, G = server.rew.response, server.rew.GRID; db = sum(R("PARAMETRIC", f, q, g) for f, q, g in ((48, 5, 7), (70, 5, -8), (125, 3, 6), (180, 4, -5), (1000, 3, 5)))
+        for lo, hi in ((45, 250), (45, 200), (500, 2000), (20, 20000)):
+            r = server.rew.suggest(db, lo, hi); eq = sum(R("PARAMETRIC", b["frequency"], b["q"], b["boost"]) for b in r); k = (G >= lo) & (G <= hi); y = db - db[(G >= 250) & (G <= 2500)].mean()
+            self.assertTrue(0 < len(r) <= 10 and all(lo <= b["frequency"] <= hi and .6 <= b["q"] <= 5 and -12 <= b["boost"] <= 12 for b in r), r)
+            self.assertTrue(all(b["q"] <= 2 for b in r if b["boost"] > 0)); self.assertLess(np.std((y + eq)[k]), np.std(y[k]) / 2, (lo, hi))
+            far = (G < lo / 2) | (G > hi * 2); self.assertLess(np.abs(eq[far]).max(initial=0), 1)                       # leaves the rest alone
         self.assertEqual(server.rew.suggest(db * 0), [])
+        self.assertTrue(all(b["boost"] <= 3 for b in server.rew.suggest(R("PARAMETRIC", 9000, 2, -10), 7000, 20000)))        # treble is boosted less
 if __name__ == "__main__": unittest.main()
